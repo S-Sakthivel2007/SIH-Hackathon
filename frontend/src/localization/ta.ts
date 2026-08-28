@@ -136,6 +136,10 @@ export const ta = {
     estimatedDepartureTime: "முடிவடையும் நேரம்",
     refreshQueue: "வரிசையை புதுப்பி",
     queueDetails: "வரிசை & மைய விவரங்கள்",
+    approachingTitle: "உங்கள் முறை நெருங்கிவிட்டது!",
+    approachingLeaveBy: "புறப்படுங்கள்",
+    approachingTurnAround: "முறை நேரம்",
+    liveUpdating: "நேரடி · தானாக புதுப்பிக்கிறது",
   },
   voice: {
     title: "குரல் உதவியாளர்",

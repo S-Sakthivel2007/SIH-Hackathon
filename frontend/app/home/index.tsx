@@ -54,6 +54,9 @@ export default function HomeScreen() {
     useCallback(() => {
       loadData();
       refreshProfile().catch(() => {});
+      // Live auto-refresh of the active booking / queue while focused.
+      const interval = setInterval(() => loadData(), 20000);
+      return () => clearInterval(interval);
     }, [])
   );
 
@@ -104,7 +107,15 @@ export default function HomeScreen() {
                   <Text style={styles.tokenLabel}>{t.home.token}</Text>
                   <Text style={styles.tokenValue}>{activeBooking.token_number}</Text>
                 </View>
-                <Badge status={activeBooking.status} />
+                <View style={{ alignItems: "flex-end", gap: 6 }}>
+                  <Badge status={activeBooking.status} />
+                  {queueData?.approaching && (
+                    <View style={styles.approachingPill} testID="home-approaching-pill">
+                      <MaterialCommunityIcons name="run-fast" size={12} color="#FFFFFF" />
+                      <Text style={styles.approachingPillText}>{t.queue.approachingTitle}</Text>
+                    </View>
+                  )}
+                </View>
               </View>
 
               <View style={styles.divider} />
@@ -301,6 +312,20 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-start",
+  },
+  approachingPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: colors.brandPrimary,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: borderRadius.pill,
+  },
+  approachingPillText: {
+    fontSize: 10,
+    fontWeight: "800",
+    color: "#FFFFFF",
   },
   tokenLabel: {
     fontSize: 12,

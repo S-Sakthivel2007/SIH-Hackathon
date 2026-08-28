@@ -19,6 +19,9 @@ Farmer-only procurement booking + queue-management mobile app. Real auth, real D
 - Multilingual UI + voice (EN/TA/HI); helpline via Linking.
 
 ## Implemented (2026-06)
+- [Fork, 2026-06] Multilingual voice TTS fix: `TextToSpeechService.speak` explicitly selects a device/browser voice matching the response language (en-IN/ta-IN/hi-IN); web uses Web Speech API async voice load, native uses `Speech.getAvailableVoicesAsync`. If no Tamil/Hindi voice exists, returns `no-voice` and UI shows an honest localized "voice not available" message (never silently English). Each assistant message tagged with its language so "Play Audio" replays in that language. Debug logs `[TTS][web/native] language | locale | voice`. Verified.
+- [Fork, 2026-06] Turn Reminders: `/api/queue/status` computes time-anchored estimated turn + recommended-leave + `approaching` flag (within 45m) and creates a one-time APPROACHING_TURN notification; UI banner on Queue + pill on Home.
+- [Fork, 2026-06] Live Queue Refresh: Queue polls 15s / Home 20s while focused with cleanup; "LIVE · auto-updating" indicator.
 - [Fork, 2026-06] Fixed routing dead-ends: added `app/+not-found.tsx` that redirects (authed→/home, else→/auth/login). Verified no "Unmatched Route" across all tabs, booking flow, and nonexistent paths.
 - [Fork, 2026-06] Voice Assistant: text mode fully works in preview (returns real token/queue/arrival/bookings from DB, multilingual). Added real native STT via `expo-speech-recognition` with states IDLE/LISTENING/PROCESSING/RESPONDING/ERROR, mic permission flow + Open-Settings recovery, and graceful "native Android app required" fallback on web/Expo Go. app.json permissions + config plugin added.
 - [Fork, 2026-06] Notifications: real persistent list + real unread badge (bell + Alerts tab); tap-to-read decrements badge; mark-all clears it; badge now refreshes after booking creation (success screen) and cancellation.

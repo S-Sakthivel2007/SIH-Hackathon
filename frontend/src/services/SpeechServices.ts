@@ -14,26 +14,148 @@ const getVoiceLocale = (lang: LanguageCode): string => {
   }
 };
 
+// ISO code variants a device might report for each app language.
+const LANG_CODE_MAP: Record<LanguageCode, string[]> = {
+  en: ["en"],
+  ta: ["ta", "tam"],
+  hi: ["hi", "hin"],
+};
+
+const langMatches = (voiceLang: string | undefined, want: LanguageCode): boolean => {
+  const l = (voiceLang || "").toLowerCase().replace("_", "-");
+  return LANG_CODE_MAP[want].some((c) => l.startsWith(c));
+};
+
+export interface SpeakResult {
+  spoken: boolean;
+  reason?: "no-voice" | "error";
+  voiceName?: string;
+}
+
+// ---- Web voice loading (voices load asynchronously in browsers) ----
+const getWebVoices = (): Promise<any[]> =>
+  new Promise((resolve) => {
+    try {
+      const synth = (globalThis as any)?.window?.speechSynthesis;
+      if (!synth) return resolve([]);
+      const existing = synth.getVoices();
+      if (existing && existing.length) return resolve(existing);
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        resolve(synth.getVoices() || []);
+      };
+      synth.onvoiceschanged = done;
+      setTimeout(done, 1200);
+    } catch {
+      resolve([]);
+    }
+  });
+
+const pickVoice = (voices: any[], want: LanguageCode): any | null => {
+  if (!voices || !voices.length) return null;
+  if (want === "en") {
+    return (
+      voices.find((v) => langMatches(v.lang, "en") && /in/i.test(v.lang || "")) ||
+      voices.find((v) => (v.lang || "").toLowerCase().startsWith("en-us")) ||
+      voices.find((v) => langMatches(v.lang, "en")) ||
+      null
+    );
+  }
+  // Tamil / Hindi: exact locale first, then any matching-language voice.
+  const exact = getVoiceLocale(want).toLowerCase();
+  return (
+    voices.find((v) => (v.lang || "").toLowerCase().replace("_", "-") === exact) ||
+    voices.find((v) => langMatches(v.lang, want)) ||
+    null
+  );
+};
+
 // -------------------------------------------------------------
-// Text To Speech (device native, works in Expo Go + web Chrome)
+// Text To Speech — locale + voice follow the requested language.
+// Returns a result so the UI can show a proper fallback instead of
+// silently speaking English when a Tamil/Hindi voice is unavailable.
 // -------------------------------------------------------------
 export const TextToSpeechService = {
-  async speak(text: string, language: LanguageCode = "en"): Promise<void> {
+  async speak(text: string, language: LanguageCode = "en"): Promise<SpeakResult> {
+    const locale = getVoiceLocale(language);
+
+    // ---------- WEB (browser Web Speech API) ----------
+    if (Platform.OS === "web") {
+      try {
+        const synth = (globalThis as any)?.window?.speechSynthesis;
+        if (!synth || typeof (globalThis as any).SpeechSynthesisUtterance === "undefined") {
+          return { spoken: false, reason: "error" };
+        }
+        synth.cancel();
+        const voices = await getWebVoices();
+        const voice = pickVoice(voices, language);
+        console.log(
+          `[TTS][web] language: ${language} | locale: ${locale} | voice: ${voice?.name || "none"} (${voice?.lang || "-"})`
+        );
+        if (!voice && language !== "en") {
+          return { spoken: false, reason: "no-voice" };
+        }
+        const utt = new (globalThis as any).SpeechSynthesisUtterance(text);
+        utt.lang = voice?.lang || locale;
+        if (voice) utt.voice = voice;
+        utt.rate = 0.95;
+        utt.pitch = 1.0;
+        synth.speak(utt);
+        return { spoken: true, voiceName: voice?.name };
+      } catch (e) {
+        console.warn("[TTS][web] error:", e);
+        return { spoken: false, reason: "error" };
+      }
+    }
+
+    // ---------- NATIVE (expo-speech / OS TTS engine) ----------
     try {
       await Speech.stop();
-      const locale = getVoiceLocale(language);
+      let voices: any[] = [];
+      try {
+        voices = await Speech.getAvailableVoicesAsync();
+      } catch {
+        voices = [];
+      }
+      // expo-speech Voice uses `.language` (e.g. "ta-IN") and `.identifier`.
+      const match =
+        voices.find((v: any) => {
+          const exact = getVoiceLocale(language).toLowerCase();
+          return (v.language || "").toLowerCase().replace("_", "-") === exact;
+        }) || voices.find((v: any) => langMatches(v.language, language));
+
+      console.log(
+        `[TTS][native] language: ${language} | locale: ${locale} | voice: ${match?.identifier || "none"} (${match?.language || "-"})`
+      );
+
+      // For Tamil/Hindi, require a real matching voice/language pack; otherwise
+      // the engine would silently fall back to English.
+      if (!match && language !== "en") {
+        return { spoken: false, reason: "no-voice" };
+      }
+
       Speech.speak(text, {
         language: locale,
+        voice: match?.identifier,
         rate: 0.92,
         pitch: 1.0,
       });
+      return { spoken: true, voiceName: match?.identifier };
     } catch (e) {
-      console.warn("[TextToSpeechService] speak error:", e);
+      console.warn("[TTS][native] speak error:", e);
+      return { spoken: false, reason: "error" };
     }
   },
 
   async stop(): Promise<void> {
     try {
+      if (Platform.OS === "web") {
+        const synth = (globalThis as any)?.window?.speechSynthesis;
+        synth?.cancel?.();
+        return;
+      }
       await Speech.stop();
     } catch (e) {
       console.warn("[TextToSpeechService] stop error:", e);
@@ -42,6 +164,9 @@ export const TextToSpeechService = {
 
   async isSpeaking(): Promise<boolean> {
     try {
+      if (Platform.OS === "web") {
+        return !!(globalThis as any)?.window?.speechSynthesis?.speaking;
+      }
       return await Speech.isSpeakingAsync();
     } catch {
       return false;

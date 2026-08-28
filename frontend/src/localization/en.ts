@@ -136,6 +136,10 @@ export const en = {
     estimatedDepartureTime: "Estimated Completion Time",
     refreshQueue: "Refresh Queue",
     queueDetails: "Queue & Centre Details",
+    approachingTitle: "It's almost your turn!",
+    approachingLeaveBy: "Leave by",
+    approachingTurnAround: "turn around",
+    liveUpdating: "Live · auto-updating",
   },
   voice: {
     title: "Voice Assistant",

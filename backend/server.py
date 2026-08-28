@@ -688,8 +688,77 @@ async def get_queue_status(booking_id: Optional[str] = None, current_user: dict 
     farmers_ahead = max(0, farmer_token_seq - current_serving_seq)
     queue_position = farmers_ahead + 1
     estimated_wait_minutes = farmers_ahead * 15
-    recommended_arrival = datetime.now(timezone.utc) + timedelta(minutes=max(0, estimated_wait_minutes - 10))
-    estimated_departure = recommended_arrival + timedelta(minutes=estimated_wait_minutes + 15)
+    now_dt = datetime.now(timezone.utc)
+
+    # --- Time-anchored turn estimation (for reminders) ---
+    PROCESSING_MIN = 15
+    TRAVEL_BUFFER_MIN = 30
+    REMINDER_WINDOW_MIN = 45
+    approaching = False
+    minutes_until_turn: Optional[int] = None
+    recommended_leave_iso = None
+    est_turn_iso = None
+    try:
+        start_t = (booking.get("start_time") or "09:00:00")[:8]
+        slot_start_dt = datetime.fromisoformat(f"{slot_date}T{start_t}+00:00")
+        est_turn_dt = slot_start_dt + timedelta(minutes=farmers_ahead * PROCESSING_MIN)
+        recommended_leave_dt = est_turn_dt - timedelta(minutes=TRAVEL_BUFFER_MIN)
+        est_turn_iso = est_turn_dt.isoformat()
+        recommended_leave_iso = recommended_leave_dt.isoformat()
+        minutes_until_turn = int(round((est_turn_dt - now_dt).total_seconds() / 60))
+        # Approaching if the farmer's estimated turn is within the reminder window
+        # (up to 45 min before, and until ~one processing slot after it starts).
+        approaching = (-PROCESSING_MIN <= minutes_until_turn <= REMINDER_WINDOW_MIN)
+    except Exception as e:
+        logger.warning(f"[queue] turn estimation failed: {e}")
+
+    recommended_arrival = recommended_leave_iso or (
+        now_dt + timedelta(minutes=max(0, estimated_wait_minutes - 10))
+    ).isoformat()
+    estimated_departure = est_turn_iso and (
+        datetime.fromisoformat(est_turn_iso) + timedelta(minutes=PROCESSING_MIN)
+    ).isoformat() or (now_dt + timedelta(minutes=estimated_wait_minutes + 15)).isoformat()
+
+    active_status = booking.get("status") not in ["CANCELLED", "COMPLETED"]
+
+    # --- Turn Reminder: create a one-time APPROACHING_TURN notification ---
+    if approaching and active_status:
+        already = await db.notifications.find_one({
+            "user_id": user_id,
+            "booking_id": booking["id"],
+            "type": "APPROACHING_TURN",
+        })
+        if not already:
+            lang = current_user.get("preferred_language", "en")
+            leave_hint = ""
+            try:
+                leave_hint = datetime.fromisoformat(recommended_leave_iso).strftime("%I:%M %p")
+            except Exception:
+                pass
+            if lang == "ta":
+                title = "உங்கள் முறை நெருங்குகிறது"
+                msg = f"டோக்கன் {farmer_token_number} — இப்போது புறப்படுங்கள். சரியான நேரத்தில் {booking.get('centre_name')} அடையவும்."
+            elif lang == "hi":
+                title = "आपकी बारी नज़दीक है"
+                msg = f"टोकन {farmer_token_number} — अब निकलें ताकि {booking.get('centre_name')} समय पर पहुँचें।"
+            else:
+                title = "Your turn is approaching"
+                msg = f"Token {farmer_token_number} — leave now{(' by ' + leave_hint) if leave_hint else ''} to reach {booking.get('centre_name')} on time."
+            await db.notifications.insert_one({
+                "id": str(uuid.uuid4()),
+                "user_id": user_id,
+                "booking_id": booking["id"],
+                "type": "APPROACHING_TURN",
+                "title": title,
+                "message": msg,
+                "read": False,
+                "created_at": now_dt.isoformat(),
+            })
+            # reflect approaching state on the booking
+            await db.bookings.update_one(
+                {"id": booking["id"]},
+                {"$set": {"queue_status": "APPROACHING", "updated_at": now_dt.isoformat()}}
+            )
 
     return {
         "success": True,
@@ -702,9 +771,13 @@ async def get_queue_status(booking_id: Optional[str] = None, current_user: dict 
         "queue_position": queue_position,
         "farmers_ahead": farmers_ahead,
         "estimated_waiting_minutes": estimated_wait_minutes,
-        "recommended_arrival": recommended_arrival.isoformat(),
-        "estimated_departure": estimated_departure.isoformat(),
-        "estimated_processing_minutes": 15,
+        "recommended_arrival": recommended_arrival,
+        "estimated_departure": estimated_departure,
+        "estimated_processing_minutes": PROCESSING_MIN,
+        "approaching": approaching,
+        "minutes_until_turn": minutes_until_turn,
+        "recommended_leave": recommended_leave_iso,
+        "estimated_turn_time": est_turn_iso,
         "centre_name": booking.get("centre_name"),
         "centre_address": booking.get("centre_address"),
         "commodity_name": booking.get("commodity_name"),

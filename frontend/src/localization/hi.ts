@@ -136,6 +136,10 @@ export const hi = {
     estimatedDepartureTime: "अनुमानित समाप्ति समय",
     refreshQueue: "कतार ताज़ा करें",
     queueDetails: "कतार एवं केंद्र विवरण",
+    approachingTitle: "बस आपकी बारी आने वाली है!",
+    approachingLeaveBy: "निकलें",
+    approachingTurnAround: "आपकी बारी",
+    liveUpdating: "लाइव · स्वतः अपडेट",
   },
   voice: {
     title: "आवाज सहायक",

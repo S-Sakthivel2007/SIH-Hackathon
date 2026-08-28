@@ -123,6 +123,10 @@ export interface QueueStatusResponse {
   recommended_arrival?: string;
   estimated_departure?: string;
   estimated_processing_minutes?: number;
+  approaching?: boolean;
+  minutes_until_turn?: number | null;
+  recommended_leave?: string | null;
+  estimated_turn_time?: string | null;
   centre_name?: string;
   centre_address?: string;
   commodity_name?: string;

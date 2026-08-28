@@ -21,6 +21,7 @@ import { VoiceAssistantService } from "@/src/services/VoiceAssistantService";
 import { TextToSpeechService, SpeechToTextService } from "@/src/services/SpeechServices";
 import { useLanguage } from "@/src/contexts/LanguageContext";
 import { colors, spacing, borderRadius } from "@/src/constants/theme";
+import { LanguageCode } from "@/src/types";
 
 interface Message {
   id: string;
@@ -28,6 +29,7 @@ interface Message {
   sender: "user" | "assistant";
   action?: string;
   data?: any;
+  lang?: LanguageCode;
 }
 
 type VoiceState = "IDLE" | "LISTENING" | "PROCESSING" | "RESPONDING" | "ERROR";
@@ -44,7 +46,7 @@ export default function VoiceScreen() {
       : "Hello! You can ask me about your active token, queue status, arrival time, or book crop procurement.";
 
   const [messages, setMessages] = useState<Message[]>([
-    { id: "welcome", text: welcomeText, sender: "assistant" },
+    { id: "welcome", text: welcomeText, sender: "assistant", lang: language },
   ]);
 
   const [queryInput, setQueryInput] = useState("");
@@ -76,6 +78,12 @@ export default function VoiceScreen() {
     return "Could not process your request right now. Please try again.";
   };
 
+  const noVoiceMessage = (lang: LanguageCode): string => {
+    if (lang === "ta") return "தமிழ் குரல் இந்த சாதனத்தில் கிடைக்கவில்லை. உரையாக படிக்கவும்.";
+    if (lang === "hi") return "इस डिवाइस पर हिंदी आवाज़ उपलब्ध नहीं है। कृपया टेक्स्ट पढ़ें।";
+    return "Audio voice is not available on this device.";
+  };
+
   const quickPrompts = [
     t.voice.promptToken,
     t.voice.promptArrival,
@@ -97,17 +105,22 @@ export default function VoiceScreen() {
 
     try {
       const res = await VoiceAssistantService.queryAssistant(cleanText, language);
+      const responseLang = language;
       const assistantMsg: Message = {
         id: (Date.now() + 1).toString(),
         text: res.response,
         sender: "assistant",
         action: res.action,
         data: res.data,
+        lang: responseLang,
       };
       setMessages((prev) => [...prev, assistantMsg]);
       scrollToEnd();
       setVoiceState("RESPONDING");
-      await TextToSpeechService.speak(res.response, language);
+      const spoken = await TextToSpeechService.speak(res.response, responseLang);
+      if (!spoken.spoken && spoken.reason === "no-voice") {
+        setNoticeMessage(noVoiceMessage(responseLang));
+      }
       setVoiceState("IDLE");
     } catch (err: any) {
       setMessages((prev) => [
@@ -208,9 +221,12 @@ export default function VoiceScreen() {
     beginListening();
   };
 
-  const handleSpeakLastResponse = async (text: string) => {
+  const handleSpeakLastResponse = async (text: string, msgLang: LanguageCode) => {
     setVoiceState("RESPONDING");
-    await TextToSpeechService.speak(text, language);
+    const result = await TextToSpeechService.speak(text, msgLang);
+    if (!result.spoken && result.reason === "no-voice") {
+      setNoticeMessage(noVoiceMessage(msgLang));
+    }
     setVoiceState("IDLE");
   };
 
@@ -333,7 +349,7 @@ export default function VoiceScreen() {
                   {!isUser && (
                     <View style={styles.msgActions}>
                       <TouchableOpacity
-                        onPress={() => handleSpeakLastResponse(m.text)}
+                        onPress={() => handleSpeakLastResponse(m.text, m.lang || language)}
                         style={styles.actionPill}
                         testID="voice-repeat-btn"
                       >

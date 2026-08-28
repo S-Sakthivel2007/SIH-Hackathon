@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useRef } from "react";
 import {
   View,
   Text,
@@ -13,21 +13,42 @@ import { BottomTabBar } from "@/src/components/BottomTabBar";
 import { Button } from "@/src/components/Button";
 import { QueueService } from "@/src/services/QueueService";
 import { useLanguage } from "@/src/contexts/LanguageContext";
+import { useNotifications } from "@/src/contexts/NotificationContext";
 import { colors, spacing, borderRadius } from "@/src/constants/theme";
 import { QueueStatusResponse } from "@/src/types";
+
+const formatClock = (iso?: string | null): string => {
+  if (!iso) return "—";
+  try {
+    const d = new Date(iso);
+    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  } catch {
+    return "—";
+  }
+};
 
 export default function QueueScreen() {
   const router = useRouter();
   const { t } = useLanguage();
+  const { refreshNotifications } = useNotifications();
 
   const [queue, setQueue] = useState<QueueStatusResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const wasApproaching = useRef(false);
 
-  const loadQueue = async () => {
+  const loadQueue = async (silent = false) => {
+    if (!silent) setLoading((prev) => (queue ? false : prev));
     try {
       const data = await QueueService.getQueueStatus();
       setQueue(data);
+      // When the farmer's turn becomes "approaching", the backend creates a
+      // reminder notification — refresh the badge so it shows immediately.
+      if (data?.approaching && !wasApproaching.current) {
+        wasApproaching.current = true;
+        refreshNotifications();
+      }
+      if (!data?.approaching) wasApproaching.current = false;
     } catch (e) {
       console.warn("Failed to load queue status", e);
     } finally {
@@ -39,12 +60,15 @@ export default function QueueScreen() {
   useFocusEffect(
     useCallback(() => {
       loadQueue();
+      // Live auto-refresh every 15s while this screen is focused.
+      const interval = setInterval(() => loadQueue(true), 15000);
+      return () => clearInterval(interval);
     }, [])
   );
 
   const handleRefresh = () => {
     setRefreshing(true);
-    loadQueue();
+    loadQueue(true);
   };
 
   if (loading) {
@@ -70,6 +94,27 @@ export default function QueueScreen() {
 
         {queue?.has_active_booking && queue.booking ? (
           <View style={styles.content}>
+            {/* Turn Reminder banner */}
+            {queue.approaching && (
+              <View style={styles.approachingBanner} testID="queue-approaching-banner">
+                <View style={styles.approachingIcon}>
+                  <MaterialCommunityIcons name="run-fast" size={22} color="#FFFFFF" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.approachingTitle}>{t.queue.approachingTitle}</Text>
+                  <Text style={styles.approachingText}>
+                    {t.queue.approachingLeaveBy} {formatClock(queue.recommended_leave)} · {t.queue.approachingTurnAround} {formatClock(queue.estimated_turn_time)}
+                  </Text>
+                </View>
+              </View>
+            )}
+
+            {/* Live auto-update indicator */}
+            <View style={styles.liveRow}>
+              <View style={styles.liveDotPulse} />
+              <Text style={styles.liveRowText}>{t.queue.liveUpdating}</Text>
+            </View>
+
             {/* Hero Live Token Cards Comparison */}
             <View style={styles.tokenGrid}>
               <View style={styles.tokenBoxServing}>
@@ -203,6 +248,53 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingBottom: 20,
+  },
+  approachingBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.brandPrimary,
+    borderRadius: borderRadius.lg,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+    gap: spacing.sm,
+  },
+  approachingIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "rgba(255,255,255,0.2)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  approachingTitle: {
+    fontSize: 15,
+    fontWeight: "800",
+    color: "#FFFFFF",
+  },
+  approachingText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "rgba(255,255,255,0.9)",
+    marginTop: 2,
+  },
+  liveRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginBottom: spacing.sm,
+  },
+  liveDotPulse: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.success,
+  },
+  liveRowText: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: colors.onSurfaceTertiary,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
   },
   tokenGrid: {
     flexDirection: "row",

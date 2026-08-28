@@ -60,6 +60,7 @@ export const Header = ({
             onPress={onLanguagePress}
             style={styles.langBadge}
             accessibilityLabel="Change Language"
+            testID="header-language-btn"
           >
             <MaterialCommunityIcons name="translate" size={16} color={colors.brandPrimary} />
             <Text style={styles.langText}>{langLabel}</Text>
