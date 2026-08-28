@@ -436,6 +436,17 @@ export default function VoiceScreen() {
               </TouchableOpacity>
             </View>
           </View>
+
+          {(language === "ta" || language === "hi") && (
+            <View style={styles.voiceHintRow} testID="voice-install-hint">
+              <MaterialCommunityIcons name="lightbulb-on-outline" size={13} color={colors.onSurfaceTertiary} />
+              <Text style={styles.voiceHintText} numberOfLines={2}>
+                {language === "ta"
+                  ? "குரல் ஒலிக்கவில்லையா? அமைப்புகள் → மொழிகள் → உரை-க்கு-பேச்சு-ல் தமிழ் (ta-IN) நிறுவவும்."
+                  : "आवाज़ नहीं सुनाई दी? सेटिंग्स → भाषाएँ → टेक्स्ट-टू-स्पीच में हिंदी (hi-IN) इंस्टॉल करें।"}
+              </Text>
+            </View>
+          )}
         </ScreenContainer>
       </KeyboardAvoidingView>
 
