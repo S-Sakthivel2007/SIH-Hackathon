@@ -1,0 +1,206 @@
+{
+  "app_name": "Farmer Connect",
+  "personality": "8 Hand-Drawn / Journal LIGHT (Agricultural green & earthy palette with accessible high contrast typography)",
+  "personality_one_liner": "A grounded, reliable, and accessible procurement booking and queue-management companion built with utmost clarity for farmers.",
+  "color": {
+    "surface": "#FDFBF7",
+    "onSurface": "#2D3728",
+    "surfaceSecondary": "#F3EFEA",
+    "onSurfaceSecondary": "#3D4A36",
+    "surfaceTertiary": "#E5DFD5",
+    "onSurfaceTertiary": "#4A5642",
+    "surfaceInverse": "#1E261A",
+    "onSurfaceInverse": "#F7F5F0",
+    "brand": "#4A7C39",
+    "brandPrimary": "#4A7C39",
+    "onBrandPrimary": "#FFFFFF",
+    "brandSecondary": "#6B8E23",
+    "onBrandSecondary": "#FFFFFF",
+    "brandTertiary": "#DCE7D6",
+    "onBrandTertiary": "#2D4A22",
+    "success": "#2E7D32",
+    "onSuccess": "#FFFFFF",
+    "warning": "#C67D0A",
+    "onWarning": "#FFFFFF",
+    "error": "#C62828",
+    "onError": "#FFFFFF",
+    "info": "#2E6B8E",
+    "onInfo": "#FFFFFF",
+    "border": "#D8D2C4",
+    "borderStrong": "#4A7C39",
+    "divider": "#E8E2D5"
+  },
+  "typography": {
+    "displayFontFamily": "PlusJakartaSans-Medium",
+    "textFontFamily": "PlusJakartaSans-Regular",
+    "scale": {
+      "sm": 12,
+      "base": 14,
+      "lg": 16,
+      "xl": 20,
+      "2xl": 24
+    }
+  },
+  "spacing": {
+    "rule": "Generous touch-friendly padding with comfortable vertical rhythm for outdoor agricultural use",
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 24,
+    "2xl": 32,
+    "3xl": 48
+  },
+  "radius_tokens": {
+    "sm": 8,
+    "md": 14,
+    "lg": 22,
+    "pill": 999
+  },
+  "shadow_tier": "1",
+  "navigation": "bottom_tabs",
+  "icon_set": "MaterialCommunityIcons",
+  "glassmorphism": {
+    "enabled": false,
+    "do's": [
+      "Use solid high contrast tactile cards",
+      "Keep text dark on warm paper surfaces for outdoor visibility"
+    ],
+    "dont's": [
+      "Never use low contrast grey text on soft backgrounds",
+      "Avoid glossy transparent overlays in bright sunlight"
+    ]
+  },
+  "platform_libraries": {
+    "glass": {
+      "ios": "expo-blur",
+      "android": "expo-blur",
+      "low_end_android_fallback": "solid surfaceSecondary"
+    },
+    "image": "expo-image",
+    "blur": "expo-blur",
+    "bottom_sheet": "@gorhom/bottom-sheet",
+    "animation": "react-native-reanimated",
+    "gesture": "react-native-gesture-handler"
+  },
+  "screens": [
+    {
+      "name": "Splash",
+      "purpose": "Brand introduction and initial language/locale setup",
+      "states": {
+        "loading": "Checking saved session and local configuration...",
+        "empty": "No initial configuration found.",
+        "error": "Failed to load preferences. Tap to retry."
+      },
+      "layout": "Vertical centered layout with agricultural landscape hero image at top, app brand title, and language picker cards."
+    },
+    {
+      "name": "Language Selection",
+      "purpose": "Select preferred vernacular language (English, Tamil, Hindi)",
+      "states": {
+        "loading": "Loading available languages...",
+        "empty": "No languages available.",
+        "error": "Failed to load languages."
+      },
+      "layout": "List of distinct language option cards with native script titles and voice assistant preview."
+    },
+    {
+      "name": "Login / Signup",
+      "purpose": "Farmer authentication via mobile number and OTP",
+      "states": {
+        "loading": "Authenticating farmer profile...",
+        "empty": "Enter mobile number to proceed.",
+        "error": "Invalid phone number or OTP. Please try again."
+      },
+      "layout": "Clean single-column form with large phone input field, sticky bottom action button, and OTP verification step."
+    },
+    {
+      "name": "Farmer Home Dashboard",
+      "purpose": "Central hub showing active booking, queue summary, and quick actions",
+      "states": {
+        "loading": "Fetching live queue and active bookings...",
+        "empty": "No active bookings today. Tap 'New Booking' to reserve your procurement slot.",
+        "error": "Could not connect to procurement server. Check your connection and retry."
+      },
+      "layout": "Scrollable feed with active booking highlight card, live queue summary card, voice assistant banner, and quick action grid."
+    },
+    {
+      "name": "Multi-step Booking Flow",
+      "purpose": "Interactive atomic booking from Centre -> Date -> Slot -> Crop -> Quantity -> Token -> Confirm",
+      "states": {
+        "loading": "Checking available procurement slots...",
+        "empty": "No slots available for the selected date.",
+        "error": "Slot booking failed. Please select another time."
+      },
+      "layout": "Step-by-step wizard with clear progress indicator, large selectable option tiles, and sticky confirmation CTA."
+    },
+    {
+      "name": "My Bookings",
+      "purpose": "View and manage bookings with tab filtering (Active, Upcoming, Completed, Cancelled)",
+      "states": {
+        "loading": "Loading your bookings history...",
+        "empty": "No bookings found in this category.",
+        "error": "Failed to retrieve booking history."
+      },
+      "layout": "Segmented tab bar at top followed by vertical list of booking summary cards with status badges and cancellation options."
+    },
+    {
+      "name": "Live Queue Tracking",
+      "purpose": "Real-time queue tracking with 15-min estimates and token position",
+      "states": {
+        "loading": "Syncing queue position...",
+        "empty": "No active queue token found.",
+        "error": "Queue sync disconnected."
+      },
+      "layout": "Hero token status display, live progress bar, counter estimate, and centre contact details."
+    },
+    {
+      "name": "Voice Assistant",
+      "purpose": "Multilingual voice & text query answering and voice-assisted booking",
+      "states": {
+        "loading": "Listening and processing voice command...",
+        "empty": "Say something like 'Book wheat slot for tomorrow morning' or tap the mic.",
+        "error": "Could not understand audio. Please speak clearly or type your request."
+      },
+      "layout": "Chat message history with audio playback indicators, prominent bottom microphone trigger button, and quick suggestion chips."
+    },
+    {
+      "name": "Notifications",
+      "purpose": "Alerts for queue updates, token confirmation, and procurement announcements",
+      "states": {
+        "loading": "Loading notifications...",
+        "empty": "You have no new notifications.",
+        "error": "Failed to fetch notifications."
+      },
+      "layout": "List of notification items with unread indicator badges and timestamp."
+    },
+    {
+      "name": "Farmer Profile & Edit Profile",
+      "purpose": "Manage farmer personal details, landholding size, and default crop preferences",
+      "states": {
+        "loading": "Loading profile details...",
+        "empty": "Profile data not available.",
+        "error": "Failed to save profile updates."
+      },
+      "layout": "Profile header with initials avatar, editable form fields for name, village, land acres, and primary crops."
+    },
+    {
+      "name": "Help & FAQ / Nearby Centres / Helpline",
+      "purpose": "Support resources, nearby procurement centres locator, and configurable helpline dialer",
+      "states": {
+        "loading": "Locating nearby procurement centres...",
+        "empty": "No procurement centres found nearby.",
+        "error": "Location service unavailable."
+      },
+      "layout": "Tabbed or stacked sections showing accordion FAQs, map-style centre cards with distance, and direct helpline call button."
+    }
+  ],
+  "images": {
+    "hero_landscape": {
+      "url": "https://images.unsplash.com/photo-1646684662890-a5076aef9010?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2OTV8MHwxfHNlYXJjaHwzfHxhZ3JpY3VsdHVyYWwlMjBmYXJtJTIwd2hlYXQlMjBoYXJ2ZXN0JTIwZmllbGQlMjBsYW5kc2NhcGV8ZW58MHx8fHwxNzg3OTE4ODA4fDA&ixlib=rb-4.1.0&q=85",
+      "dark": "https://images.unsplash.com/photo-1646684662890-a5076aef9010?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2OTV8MHwxfHNlYXJjaHwzfHxhZ3JpY3VsdHVyYWwlMjBmYXJtJTIwd2hlYXQlMjBoYXJ2ZXN0JTIwZmllbGQlMjBsYW5kc2NhcGV8ZW58MHx8fHwxNzg3OTE4ODA4fDA&ixlib=rb-4.1.0&q=85",
+      "alt": "Agricultural wheat field landscape"
+    }
+  },
+  "instructions_to_main_agent": "Ensure absolute adherence to React Native, Expo Router, TypeScript, and Supabase integration. Use theme tokens exclusively without inline hardcoded hex values. Implement robust Loading, Empty, and Error states on every screen. Ensure all touch targets are ≥44x44pt and support Malayalam, Tamil, Hindi, and English i18n where applicable. Keep font weight at 400 or 500 max."
+}
